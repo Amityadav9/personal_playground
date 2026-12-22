@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Cricket Live</title>
+<script>try{ if(localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; }catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏏</text></svg>">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000; --card:#121212; --ink:#f2f2f2; --muted:#9a9a9a; --line:#2a2a2a;
+  --accent:#22b26b; --accent-ink:#04140b; --chip:#1f1f1f; --four:#60a5fa; --six:#a78bfa; --wkt:#f87171; --live:#ef4444;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f6f5; --card:#fff; --ink:#14201a; --muted:#66756d; --line:#e2e7e4;
+  --accent:#0d8a4f; --accent-ink:#fff; --chip:#eef2f0; --four:#2563eb; --six:#7c3aed; --wkt:#d92d20; --live:#d92d20;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header{
+  padding:10px 16px 6px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header a{color:inherit;text-decoration:none}
+.back{font-size:22px;line-height:1;padding:0 6px 0 0}
+.upd{font-size:12px;color:var(--muted)}
+main{max-width:720px;margin:0 auto;padding:12px 16px 40px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+a.card{display:block;color:inherit;text-decoration:none}
+a.card:active{transform:scale(.99)}
+.meta{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.team{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-weight:600;gap:8px}
+.team .sc{font-variant-numeric:tabular-nums;white-space:nowrap}
+.status{font-size:13px;color:var(--accent);margin-top:8px}
+.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.badge.live{background:var(--live);color:#fff}
+.badge.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:5px;vertical-align:1px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big small{font-size:16px;font-weight:600;color:var(--muted);margin-left:6px}
+.rates{display:flex;gap:14px;font-size:13px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+.rates b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;text-align:right;font-size:14px;border-bottom:1px solid var(--line)}
+th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}
+th:first-child,td:first-child{text-align:left}
+td.n{max-width:0;width:46%}
+td .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+td .out{font-size:12px;color:var(--muted);display:block;white-space:normal}
+tr:last-child td{border-bottom:0}
+.balls{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.ball{min-width:28px;height:28px;padding:0 6px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;background:var(--chip)}
+.ball.b4{background:var(--four);color:#fff}.ball.b6{background:var(--six);color:#fff}.ball.bw{background:var(--wkt);color:#fff}
+.sep{width:1px;background:var(--line);margin:0 3px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 12px;scrollbar-width:none}
+.tabs button{flex:0 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;
+  padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.comm{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.comm:last-child{border-bottom:0}
+.comm .ov{flex:0 0 38px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;padding-top:1px}
+.comm.four .ov{color:var(--four)}.comm.six .ov{color:var(--six)}.comm.wicket .ov{color:var(--wkt)}
+.comm p{margin:0;white-space:pre-line}
+.small{font-size:13px;color:var(--muted)}
+.err{color:var(--wkt)}
+.filter{display:flex;gap:6px;margin-top:4px}
+.empty{text-align:center;color:var(--muted);padding:30px 0}
+.lb{display:flex;align-items:center;gap:12px}
+.rank{flex:0 0 30px;height:30px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-weight:800}
+.rank.r1{background:#f5c542;color:#3a2a00}
+.lb .who{flex:1;font-weight:700;font-size:17px}
+.lb .tot{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.pl{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.pl .why{font-size:12px;color:var(--muted)}
+.neg{color:var(--wkt)}
+.cap{display:inline-block;font-size:10px;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 4px;margin-left:5px;vertical-align:2px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input.txt{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pick{display:flex;align-items:center;gap:8px;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer;user-select:none}
+.pick .box{flex:0 0 22px;height:22px;border-radius:6px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+.pick.on .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pick .pn{flex:1}
+.pick .role{font-size:12px;color:var(--muted)}
+.pick .cbtn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;font:inherit;font-size:12px;font-weight:800;padding:3px 7px;cursor:pointer}
+.pick .cbtn.on{background:#f5c542;border-color:#f5c542;color:#3a2a00}
+.pick.dim{opacity:.45}
+.stick{position:sticky;bottom:0;background:var(--card);padding-top:10px;border-top:1px solid var(--line);margin-top:6px}
+.ibtn{border:1px solid var(--line);background:transparent;border-radius:6px;font:inherit;font-size:13px;padding:2px 7px;cursor:pointer;color:var(--ink)}
+.ibtn.on{background:var(--chip)}
+.info{background:var(--bg);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:13px}
+.info .car{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);margin-bottom:6px}
+.info .car b{color:var(--ink)}
+.info h4{margin:8px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.form{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.fm{flex:0 0 auto;min-width:64px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 7px;text-align:center}
+.fm .f{font-weight:800;font-size:14px;white-space:nowrap}
+.fm .o{font-size:11px;color:var(--muted);white-space:nowrap}
+.fm .p{font-size:12px;font-weight:700;margin-top:2px}
+.fm .p.pos{color:var(--accent)} .fm .p.neg{color:var(--wkt)}
+.by{font-size:11px;background:var(--chip);color:var(--muted);border-radius:99px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.need{font-size:13px;margin-top:4px}
+.need span{display:inline-block;margin-right:10px}
+.need .ok{color:var(--accent)} .need .no{color:var(--muted)}
+.pick .cbtn.want{border-color:#f5c542;color:#f5c542}
+.icon{border:0;background:var(--chip);color:var(--ink);border-radius:8px;width:34px;height:34px;font-size:15px;cursor:pointer}
+.lead{font-size:13px;color:var(--muted);margin:0 0 10px}
+.lead b{color:var(--accent)}
+nav{display:flex;gap:4px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none;max-width:720px;margin:0 auto}
+nav a{flex:1 0 auto;text-align:center;color:var(--muted);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:99px;white-space:nowrap}
+nav a.on{background:var(--chip);color:var(--ink);font-weight:600}
+.tabs a.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font-size:14px;text-decoration:none}
+.tabs a.tab.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.search{position:relative}
+.results{margin-top:4px}
+.res{display:block;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none}
+.res:first-child{border-top:0}
+.prof{display:flex;gap:14px;align-items:center}
+.prof img{border-radius:50%;object-fit:cover;background:var(--chip);flex:0 0 96px}
+.pname{font-size:21px;font-weight:800}
+.rkrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.rkrow .small{width:70px}
+.rk{background:var(--chip);border-radius:8px;padding:3px 8px;font-size:13px}
+.rk.dim{color:var(--muted)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:420px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cslot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0}
+.cslot img{border-radius:50%;background:var(--chip);object-fit:cover}
+.cslot.empty-slot{align-items:stretch;text-align:left}
+table.cmp td,table.cmp th{text-align:center;width:33%}
+table.cmp th{font-size:12px}
+table.cmp td.win{color:var(--accent);font-weight:800}
+.dhead{text-align:center}
+.turn{font-size:24px;font-weight:800;margin:4px 0;color:var(--accent)}
+.dteam{padding:8px 0;border-top:1px solid var(--line)}
+.dteam:first-child{border-top:0}
+.dteam.now .dname{color:var(--accent)}
+.dname{font-weight:700;margin-bottom:4px}
+.dpl{display:flex;flex-wrap:wrap;gap:5px}
+.chipbtn{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.chipbtn.static{cursor:default}
+.chipbtn.sel{outline:2px solid var(--accent)}
+.chipbtn .mini{border:0;background:none;padding:0 0 0 6px;font-size:12px;cursor:pointer;color:inherit;opacity:.75}
+.chipbtn.on{background:#f5c542;border-color:#f5c542;color:#3a2a00;font-weight:700}
+.rules{font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="top">
+<header>
+  <a id="back" class="back" href="#/" hidden aria-label="Back">‹</a>
+  <h1 id="title">🏏 Cricket Live</h1>
+  <span id="upd" class="upd"></span>
+  <button id="theme" class="icon" aria-label="Switch light or dark">☀️</button>
+</header>
+<nav id="nav">
+  <a href="#/" data-nav="live">🏏 Live</a><a href="#/schedule" data-nav="schedule">📅 Schedule</a><a href="#/players" data-nav="players">👤 Players</a><a href="#/compare" data-nav="compare">⚖️ Compare</a>
+</nav>
+</div>
+<main id="app"><div class="empty">Loading…</div></main>
+
+<script src="/static/pages.js"></script>
+<script>
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LIVE = ['In Progress','Innings Break','Toss','Lunch','Tea','Drink','Stumps','Rain','Delay'];
+const isLive = st => LIVE.some(s => (st||'').includes(s));
+let timer = null, view = {tab: localGet('tab') || 'live', inn: null, picker: null, open: {}}, lastData = null, lastGame = null, squadCache = {}, playerCache = {};
+
+function localGet(k){ try { return localStorage.getItem(k) } catch { return null } }
+function localSet(k,v){ try { localStorage.setItem(k,v) } catch {} }
+
+async function api(path){
+  const r = await fetch(path, {cache:'no-store'});
+  if(!r.ok) throw new Error((await r.json().catch(()=>({}))).detail || r.statusText);
+  return r.json();
+}
+function stamp(){ document.getElementById('upd').textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function fmtTime(ms){ if(!ms) return ''; const d = new Date(+ms);
+  return d.toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit', day:'numeric', month:'short'}); }
+
+/* ------------------------------------------------------------ match list */
+async function showList(){
+  document.getElementById('back').hidden = true;
+  document.getElementById('title').textContent = '🏏 Cricket Live';
+  const filter = localGet('filter') || 'all';
+  try{
+    const ms = await api('/api/matches'); stamp();
+    const q = (localGet('q') || '').toLowerCase();
+    const pick = m => !q || JSON.stringify([m.series,m.team1,m.team2]).toLowerCase().includes(q);
+    const groups = [
+      ['Live', ms.filter(m => isLive(m.state))],
+      ['Upcoming', ms.filter(m => ['Preview','Upcoming'].includes(m.state))],
+      ['Recent', ms.filter(m => m.state === 'Complete' || m.state === 'Abandon')],
+    ];
+    let html = `<div class="filter tabs">
+      <button data-q="" class="${!q?'on':''}">All</button>
+      <button data-q="india" class="${q==='india'?'on':''}">India</button>
+      <button data-q="t20i" class="${q==='t20i'?'on':''}">T20I</button>
+      <button data-q="test" class="${q==='test'?'on':''}">Tests</button></div>`;
+    for(const [name, list] of groups){
+      const l = list.filter(pick);
+      if(!l.length) continue;
+      html += `<h2>${name}</h2>` + l.map(card).join('');
+    }
+    if(!ms.filter(pick).length) html += '<div class="empty">No matches</div>';
+    $app.innerHTML = html;
+    $app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { localSet('q', b.dataset.q); showList(); });
+  }catch(e){ $app.innerHTML = `<div class="card err">Couldn't load matches: ${esc(e.message)}</div>`; }
+}
+function card(m){
+  const live = isLive(m.state);
+  return `<a class="card" href="#/m/${m.id}">
+    <div class="meta">${live?'<span class="badge live">LIVE</span>':`<span class="badge">${esc(m.format)}</span>`}
+      <span>${esc(m.desc)} · ${esc(m.series)}</span></div>
+    <div class="team"><span>${esc(m.team1.name)}</span><span class="sc">${esc(m.team1.score)}</span></div>
+    <div class="team"><span>${esc(m.team2.name)}</span><span class="sc">${esc(m.team2.score)}</span></div>
+    <div class="status">${m.state==='Preview'||m.state==='Upcoming' ? esc(fmtTime(m.start)) + ' · ' + esc(m.venue) : esc(m.status)}</div>
+    <div style="margin-top:10px"><span class="btn sm" onclick="event.preventDefault();location.hash='#/m/${m.id}/game'">🏆 Play our game</span></div>
+  </a>`;
+}
+
+/* ---------------------------------------------------------- match detail */
+async function showMatch(id, quiet){
+  document.getElementById('back').hidden = false;
+  if(!quiet) $app.innerHTML = '<div class="empty">Loading…</div>';
+  try{
+    const [d, g] = await Promise.all([api('/api/match/' + id), api('/api/game/' + id).catch(() => null)]);
+    stamp(); lastData = d; lastGame = g;
+    if(quiet && view.picker) return;   // don't wipe the picker while choosing
+    document.getElementById('title').textContent = `${d.header.team1.short||''} v ${d.header.team2.short||''}`;
+    renderMatch(d);
+  }catch(e){ if(!quiet) $app.innerHTML = `<div class="card err">Couldn't load match: ${esc(e.message)}</div>`; }
+}
+function renderMatch(d){
+  const h = d.header, m = d.mini, live = isLive(h.state);
+  let html = `<div class="card">
+    <div class="meta">${live?'<span class="badge live">LIVE</span>':`<span class="badge">${esc(h.state)}</span>`}
+      <span>${esc(h.desc)} · ${esc(h.series)}</span></div>`;
+  if(m && m.score != null){
+    const cur = d.innings.find(i => i.id === m.inningsId);
+    html += `<div style="margin-top:8px" class="small">${esc(cur?.team || '')}</div>
+      <div class="big">${m.score}/${m.wickets}<small>(${m.overs} ov)</small></div>
+      <div class="rates"><span>CRR <b>${m.crr ?? '-'}</b></span>
+        ${m.target?`<span>Target <b>${m.target}</b></span>`:''}
+        ${m.rrr?`<span>RRR <b>${m.rrr}</b></span>`:''}
+        ${m.partnership?.runs!=null?`<span>P'ship <b>${m.partnership.runs}(${m.partnership.balls})</b></span>`:''}</div>`;
+    const others = d.innings.filter(i => i.id !== m.inningsId);
+    if(others.length) html += `<div class="small" style="margin-top:6px">${others.map(i => `${esc(i.short)} ${i.runs}/${i.wickets} (${i.overs})`).join(' · ')}</div>`;
+  } else if(d.innings.length){
+    html += d.innings.map(i => `<div class="team"><span>${esc(i.team)}</span><span class="sc">${i.runs}/${i.wickets} (${i.overs})</span></div>`).join('');
+  } else {
+    html += `<div class="team"><span>${esc(h.team1.name)}</span></div><div class="team"><span>${esc(h.team2.name)}</span></div>
+      <div class="small" style="margin-top:6px">${esc(fmtTime(h.start))}</div>`;
+  }
+  html += `<div class="status">${esc((m && m.status) || h.status)}</div>
+    ${h.toss?`<div class="small">Toss: ${esc(h.toss)}</div>`:''}
+    ${h.pom.length?`<div class="small">Player of the match: ${esc(h.pom.join(', '))}</div>`:''}</div>`;
+
+  const tabs = [['game','🏆 Our game'],['live','Live'],['score','Scorecard'],['comm','Commentary']];
+  html += `<div class="tabs">${tabs.map(([k,l]) => `<button data-tab="${k}" class="${view.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+  html += `<div id="tab">${({live:tabLive, score:tabScore, comm:tabComm, game:tabGame})[view.tab](d)}</div>`;
+  $app.innerHTML = html;
+  $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { view.picker = null; view.tab = b.dataset.tab; localSet('tab', view.tab); renderMatch(lastData); });
+  $app.querySelectorAll('[data-inn]').forEach(b => b.onclick = () => { view.inn = +b.dataset.inn; renderMatch(lastData); });
+  if(view.tab === 'game') bindGame();
+}
+
+function recentBalls(s){
+  if(!s) return '';
+  return s.split('|').map(over => over.trim().split(/\s+/).filter(Boolean).map(b => {
+    const c = b === 'W' || b.startsWith('W') ? 'bw' : b === '4' ? 'b4' : b === '6' ? 'b6' : '';
+    return `<span class="ball ${c}">${esc(b)}</span>`;
+  }).join('')).filter(Boolean).join('<span class="sep"></span>');
+}
+
+function tabLive(d){
+  const m = d.mini;
+  if(!m || m.score == null) return `<div class="card small">Live view starts when the match begins. ${d.commentary.length?'Check Commentary for previews and squads.':''}</div>`;
+  const bat = [m.striker, m.nonStriker].filter(Boolean);
+  const bowl = [m.bowler, m.bowler2].filter(Boolean);
+  return `<div class="card"><table>
+      <tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+      ${bat.map((b,i) => `<tr><td class="n"><span class="nm">${esc(b.name)}${i===0?' *':''}</span></td><td><b>${b.runs}</b></td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${esc(b.strikeRate)}</td></tr>`).join('')}
+    </table></div>
+    <div class="card"><table>
+      <tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr>
+      ${bowl.map((b,i) => `<tr><td class="n"><span class="nm">${esc(b.name)}${i===0?' *':''}</span></td><td>${b.overs}</td><td>${b.maidens}</td><td>${b.runs}</td><td><b>${b.wickets}</b></td><td>${b.economy}</td></tr>`).join('')}
+    </table></div>
+    <div class="card"><div class="small">Recent balls</div><div class="balls">${recentBalls(m.recent)}</div>
+      ${m.lastWicket?`<div class="small" style="margin-top:10px">Last wicket: ${esc(m.lastWicket)}</div>`:''}</div>
+    <div class="card">${commList(d.commentary.slice(0,6))}</div>`;
+}
+
+function tabScore(d){
+  if(!d.innings.length) return '<div class="card small">Scorecard appears once play starts.</div>';
+  const sel = d.innings.find(i => i.id === view.inn) || d.innings[d.innings.length-1];
+  let html = `<div class="tabs">${d.innings.map(i => `<button data-inn="${i.id}" class="${i===sel?'on':''}">${esc(i.short)} ${d.innings.filter(x=>x.short===i.short).length>1?(d.innings.filter(x=>x.short===i.short).indexOf(i)+1)+'':''}</button>`).join('')}</div>`;
+  const e = sel.extras || {};
+  html += `<div class="card"><div class="team" style="margin:0 0 6px"><span>${esc(sel.team)}</span><span class="sc">${sel.runs}/${sel.wickets} (${sel.overs})</span></div>
+    <table><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+    ${sel.batters.filter(b => b.balls || b.out).map(b => `<tr><td class="n"><span class="nm">${esc(b.name)}${b.captain?' (c)':''}${b.keeper?' †':''}</span><span class="out">${esc(b.out || 'not out')}</span></td>
+      <td><b>${b.runs}</b></td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${b.sr}</td></tr>`).join('')}
+    </table>
+    <div class="small" style="margin-top:8px">Extras ${e.total ?? 0} (b ${e.byes??0}, lb ${e.legByes??0}, w ${e.wides??0}, nb ${e.noBalls??0})</div>
+    ${(() => { const dnb = sel.batters.filter(b => !b.balls && !b.out); return dnb.length?`<div class="small">Yet to bat: ${esc(dnb.map(b=>b.name).join(', '))}</div>`:'' })()}
+  </div>
+  <div class="card"><table><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr>
+    ${sel.bowlers.map(b => `<tr><td class="n"><span class="nm">${esc(b.name)}</span></td><td>${b.overs}</td><td>${b.maidens}</td><td>${b.runs}</td><td><b>${b.wickets}</b></td><td>${b.econ}</td></tr>`).join('')}
+  </table></div>`;
+  if(sel.fow.length) html += `<div class="card"><div class="small" style="margin-bottom:4px">Fall of wickets</div>
+    <div>${sel.fow.map(w => `${w.runs}-${w.n} (${esc(w.name)}, ${w.over})`).join(' · ')}</div></div>`;
+  return html;
+}
+
+function commList(items){
+  if(!items.length) return '<div class="small">No commentary yet.</div>';
+  return items.map(c => `<div class="comm ${esc(c.event)}"><span class="ov">${c.over ?? ''}</span><p>${esc(c.text)}</p></div>`).join('');
+}
+function tabComm(d){ return `<div class="card">${commList(d.commentary)}</div>`; }
+function tabGame(d){
+  const g = lastGame;
+  if(!g) return '<div class="card err">Game data unavailable.</div>';
+  if(view.picker) return pickerHtml(d);
+  if(g.draft && (g.draft.status !== 'done' || (view.dedit && !g.locked))) return draftHtml(d);
+  let html = '';
+  const L = g.leaderboard, locked = g.locked;
+  if(!locked && !g.draft && !L.length) html += setupHtml();
+  else if(!locked && !g.draft) html += `<button class="btn" data-new style="width:100%;margin:0 0 12px">+ Add a team</button>`;
+  else if(locked) html += `<div class="card small">🔒 Teams are locked — scores update automatically.</div>`;
+  if(!L.length && locked) html += '<div class="card small">No teams yet.</div>';
+  if(L.length > 1){
+    const gap = L[0].total - L[1].total;
+    html += `<div class="lead">${gap === 0 ? `<b>${esc(L[0].name)}</b> and <b>${esc(L[1].name)}</b> are level` : `<b>${esc(L[0].name)}</b> leads by <b>${gap}</b> pts`}</div>`;
+  }
+  L.forEach((r, i) => {
+    const open = view.open[r.name] ?? true;
+    html += `<div class="card">
+      <div class="lb"><span class="rank ${i===0&&r.total>0?'r1':''}">${i+1}</span>
+        <span class="who" data-open="${esc(r.name)}" style="cursor:pointer">${esc(r.name)} <span class="small">${open?'▾':'▸'}</span></span>
+        <span class="tot ${r.total<0?'neg':''}">${r.total}</span>
+        ${locked || g.draft ? '' : `<button class="icon" data-edit="${esc(r.name)}" aria-label="Edit">✏️</button><button class="icon" data-del="${esc(r.name)}" aria-label="Delete">🗑</button>`}</div>
+      ${open ? r.players.map(p => `<div class="pl"><div><b>${esc(p.name)}</b>${p.captain?'<span class="cap">C ×2</span>':''}
+          <div class="why">${p.items.length ? p.items.map(it => `${esc(it.label)} → ${it.points>0?'+':''}${it.points}`).join(' · ') : 'no points yet'}</div></div>
+          <b class="${p.points<0?'neg':''}">${p.points}</b></div>`).join('') : ''}
+    </div>`;
+  });
+  if(g.draft && !locked) html += `<div class="row" style="margin:4px 0 0"><button class="btn" data-dedit>✏️ Edit / swap players</button><button class="btn ghost" data-dcancel>🔁 New draft</button></div>`;
+  if(L.length) html += `<button class="btn ghost" data-lock style="width:100%;margin:4px 0 14px">${locked ? '🔓 Unlock teams (allow changes)' : '🔒 Lock teams (no more changes)'}</button>`;
+  const R = g.rules;
+  html += `<div class="card rules"><b>Rules</b><br>
+    ${R.picks} players each (any team) + 1 captain<br>
+    1 run = ${R.run} pt · 50+ runs = all runs ×2 · 100+ = ×3<br>
+    1 wicket = ${R.wicket} · 3+ wkts = ×2 · 5+ wkts = ×3<br>
+    Catch +${R.catch} · Stumping +${R.stumping} · Direct-hit run out +${R.runout_direct} (relay throws 0) · Maiden +${R.maiden}<br>
+    Batter out for 0 → ${R.duck} · Bowler gives > ${R.expensive_limit} runs → ${R.expensive}<br>
+    Captain: everything ×${R.captain_multiplier} (plus and minus)</div>`;
+  return html;
+}
+
+function nextTurns(D, howMany){
+  const c = {}; D.order.forEach(n => c[n] = 0); D.picks.forEach(p => c[p.name]++);
+  const out = [];
+  for(let i = 0; i < howMany; i++){
+    const open = D.order.filter(n => c[n] < D.per);
+    if(!open.length) break;
+    const who = open.reduce((a, b) => c[b] < c[a] ? b : a);
+    out.push(who); c[who]++;
+  }
+  return out;
+}
+
+function setupHtml(){
+  const S = view.setup = view.setup || {names: ['', ''], shuffle: false};
+  return `<div class="card"><b>🎲 Start a draft</b>
+    <div class="small" style="margin:4px 0 8px">Toss winner picks first, then the other person, then toss winner again… one player at a time. A player can only be picked once.</div>
+    ${S.names.map((n, i) => `<input class="txt" data-sname="${i}" placeholder="${i===0 ? 'Toss winner (picks first)' : i===1 ? 'Other person' : 'Person '+(i+1)}" value="${esc(n)}" style="margin-bottom:6px" autocomplete="off">`).join('')}
+    <div class="row" style="margin:2px 0 10px"><button class="btn sm ghost" data-sadd>+ Add person</button>
+      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sshuffle ${S.shuffle?'checked':''}> Let the app toss the coin</label></div>
+    <button class="btn" data-sstart style="width:100%">Start draft</button>
+    <div class="small" style="text-align:center;margin-top:10px"><a href="#" data-new style="color:var(--muted)">or add teams manually</a></div></div>`;
+}
+
+function draftHtml(d){
+  const g = lastGame, D = g.draft, n = D.order.length, k = D.picks.length, total = n * D.per;
+  const sq = squadCache[d.id];
+  if(!sq) loadSquad(d.id);
+  const takenBy = {}; D.picks.forEach(p => takenBy[p.id] = p.name);
+  const W = view.swap && D.picks.find(p => p.id === view.swap.id && p.name === view.swap.name) ? view.swap : (view.swap = null);
+  let html = '<div class="card dhead">';
+  if(W){
+    html += `<div class="turn">🔁 Replace ${esc(W.player)}</div>
+      <div class="small">For <b>${esc(W.name)}</b> — tap a free player below. <a href="#" data-swapcancel style="color:var(--accent)">Cancel</a></div>`;
+  } else if(D.status === 'picking'){
+    const next = nextTurns(D, 4).slice(1);
+    html += `<div class="small">Pick ${k + 1} of ${total}</div>
+      <div class="turn">🎯 ${esc(g.turn)}'s turn</div>
+      ${next.length ? `<div class="small">Then: ${next.map(esc).join(' → ')}</div>` : ''}`;
+  } else if(D.status === 'captains'){
+    html += `<div class="turn">👑 Pick captains</div><div class="small">Each person taps one of their own players. Captain scores ×${g.rules.captain_multiplier}.</div>`;
+  } else {
+    html += `<div class="turn">✏️ Edit teams</div><div class="small">🔁 swap a player, ✖ remove one (that person then picks again), tap a name to make captain.</div>`;
+  }
+  html += '</div>';
+  // teams so far, every pick editable
+  const capMode = D.status !== 'picking';
+  html += '<div class="card">' + D.order.map(name => {
+    const mine = D.picks.filter(p => p.name === name);
+    const cap = D.captains[name];
+    return `<div class="dteam ${D.status==='picking' && g.turn===name ? 'now' : ''}"><div class="dname">${esc(name)} <span class="small">${mine.length}/${D.per}</span></div>
+      <div class="dpl">${mine.map(p => `<span class="chipbtn ${cap===p.id?'on':''} ${W&&W.id===p.id?'sel':''}">
+          <span ${capMode ? `data-dcap="${esc(name)}|${p.id}" style="cursor:pointer"` : ''}>${cap===p.id?'👑 ':''}${esc(p.player)}</span>
+          <button class="mini" data-dswap="${esc(name)}|${p.id}" aria-label="Swap">🔁</button><button class="mini" data-drm="${esc(name)}|${p.id}" aria-label="Remove">✖</button></span>`).join('')
+        || '<span class="small">—</span>'}</div></div>`;
+  }).join('') + '</div>';
+  if(D.status === 'picking' || W){
+    if(!sq) html += '<div class="card small">Loading players…</div>';
+    else for(const t of sq){
+      html += `<h2>${esc(t.team)} ${t.xiAnnounced ? '· Playing XI' : '· Squad'}</h2><div class="card" style="padding:4px 14px">`;
+      html += t.players.map(pl => {
+        const by = takenBy[pl.id];
+        return `<div class="pick ${by ? 'dim' : ''}" ${by ? '' : `data-dpick="${pl.id}" data-pname="${esc(pl.name)}"`}>
+          <span class="pn">${esc(pl.name)}${pl.keeper?' †':''} <span class="role">${esc(pl.role)}${pl.bench?' · bench':''}</span>${by ? `<span class="by">${esc(by)}</span>` : ''}</span>
+          <button class="ibtn ${view.dinfo===pl.id?'on':''}" data-dinfo="${pl.id}" aria-label="Stats">📊</button></div>
+          ${view.dinfo===pl.id ? infoHtml(pl.id, d.header.format) : ''}`;
+      }).join('') + '</div>';
+    }
+  }
+  html += `<div class="row" style="margin:6px 0 14px">${k ? '<button class="btn ghost" data-dundo>↩️ Undo last pick</button>' : ''}
+    ${D.status === 'done' ? '<button class="btn" data-dedit-done>✅ Done editing</button>' : ''}
+    <button class="btn ghost" data-dcancel>Cancel draft</button></div>`;
+  return html;
+}
+
+async function loadSquad(id){
+  if(loadSquad.busy) return;
+  loadSquad.busy = true;
+  try { squadCache[id] = await api(`/api/match/${id}/squad`); } catch(e) { squadCache[id] = []; }
+  loadSquad.busy = false;
+  if(lastData && lastData.id === id) rerenderKeepScroll();
+}
+
+function rerenderKeepScroll(){ const y = scrollY; renderMatch(lastData); scrollTo(0, y); }
+
+async function draftPost(action, body){
+  const r = await fetch(`/api/game/${lastData.id}/draft/${action}`, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})});
+  const res = await r.json().catch(() => ({}));
+  if(!r.ok){ alert(res.detail || 'Something went wrong'); await refreshGame(); return; }
+  lastGame = res; rerenderKeepScroll();
+}
+
+async function refreshGame(){
+  try{
+    const g = await api('/api/game/' + lastData.id);
+    const sig = x => JSON.stringify([x.draft, x.participants.map(p => [p.name, p.picks, p.captain]), x.locked]);
+    const changed = !lastGame || sig(g) !== sig(lastGame);
+    lastGame = g;
+    if(changed && view.tab === 'game' && !view.picker) rerenderKeepScroll();
+  }catch(e){}
+}
+
+async function openPicker(name){
+  const id = lastData.id;
+  const p = name ? lastGame.participants.find(x => x.name === name) : null;
+  view.picker = {name: p?.name || '', orig: p?.name || '', picks: p ? [...p.picks] : [], captain: p?.captain || null, err: ''};
+  try { squadCache[id] = squadCache[id] || await api(`/api/match/${id}/squad`); }
+  catch(e){ view.picker.err = 'Could not load squads: ' + e.message; }
+  renderMatch(lastData);
+}
+
+function pickerHtml(d){
+  const P = view.picker, sq = squadCache[d.id] || [], max = lastGame.rules.picks;
+  const by = {};
+  lastGame.participants.filter(x => x.name !== P.orig).forEach(x => x.picks.forEach(id => (by[id] = by[id] || []).push(x.name)));
+  let html = `${P.saved ? `<div class="card small" style="color:var(--accent)">✓ Saved ${esc(P.saved)}'s team. Now the next person:</div>` : ''}<div class="card"><b>${P.orig ? 'Edit team' : 'New team'}</b>
+    <input class="txt" id="pname" placeholder="Your name" value="${esc(P.name)}" style="margin-top:8px" autocomplete="off">
+    <div class="small" style="margin-top:6px">Tap to pick ${max} players, then tap <b>C</b> for your captain.</div>`;
+  for(const t of sq){
+    html += `<h2>${esc(t.team)} ${t.xiAnnounced ? '· Playing XI' : '· Squad (XI not announced yet)'}</h2>`;
+    html += t.players.map(pl => {
+      const on = P.picks.includes(pl.id), full = !on && P.picks.length >= max;
+      return `<div class="pick ${on?'on':''} ${full||pl.bench?'dim':''}" data-pick="${pl.id}">
+        <span class="box">${on?'✓':''}</span>
+        <span class="pn">${esc(pl.name)}${pl.captain?' (c)':''}${pl.keeper?' †':''} <span class="role">${esc(pl.role)}${pl.bench?' · bench':''}</span>${(by[pl.id]||[]).map(n => `<span class="by">${esc(n)}</span>`).join('')}</span>
+        <button class="ibtn ${P.info===pl.id?'on':''}" data-info="${pl.id}" aria-label="Stats">📊</button>
+        ${on?`<button class="cbtn ${P.captain===pl.id?'on':P.captain?'':'want'}" data-cap="${pl.id}">C</button>`:''}</div>
+        ${P.info===pl.id ? infoHtml(pl.id, d.header.format) : ''}`;
+    }).join('');
+  }
+  html += `<div class="stick"><div class="need" id="need">${needHtml()}</div>
+    ${P.err?`<div class="err small">${esc(P.err)}</div>`:''}
+    <div class="row" style="margin-top:8px"><button class="btn" data-save>Save</button>
+    ${P.orig ? '' : '<button class="btn ghost" data-save-next>Save &amp; add next person</button>'}
+    <button class="btn ghost" data-cancel>Cancel</button></div></div></div>`;
+  return html;
+}
+
+function missing(){
+  const P = view.picker, max = lastGame.rules.picks, m = [];
+  if(!P.name.trim()) m.push('type a name');
+  if(P.picks.length < max) m.push(`pick ${max - P.picks.length} more`);
+  if(!P.captain) m.push('tap C on your captain');
+  return m;
+}
+function needHtml(){
+  const P = view.picker, max = lastGame.rules.picks;
+  const it = (ok, t) => `<span class="${ok?'ok':'no'}">${ok?'✓':'○'} ${t}</span>`;
+  return it(P.name.trim(), 'Name') + it(P.picks.length === max, `${P.picks.length}/${max} players`) + it(P.captain, 'Captain');
+}
+
+function infoHtml(id, matchFormat){
+  const p = playerCache[id];
+  if(!p) return '<div class="info small">Loading stats…</div>';
+  if(p.error) return `<div class="info err">Couldn't load stats: ${esc(p.error)}</div>`;
+  const want = {T20:['T20I','T20'], ODI:['ODI'], TEST:['Test']}[(matchFormat||'').toUpperCase()] || [];
+  const pickFmt = obj => want.find(f => obj[f] && obj[f].Matches && obj[f].Matches !== '0') || Object.keys(obj).find(f => obj[f].Matches && obj[f].Matches !== '0');
+  const bf = pickFmt(p.batting), wf = pickFmt(p.bowling);
+  const B = bf ? p.batting[bf] : null, W = wf ? p.bowling[wf] : null;
+  const chips = rows => rows.slice(0,5).map(r => `<div class="fm"><div class="f">${esc(r.fig)}</div>
+      <div class="o">v ${esc(r.opp)} · ${esc(r.format)}</div><div class="o">${esc(r.date)}</div>
+      <div class="p ${r.pts>0?'pos':r.pts<0?'neg':''}">${r.pts==null?'–':(r.pts>0?'+':'')+r.pts+' pts'}</div></div>`).join('');
+  let h = `<div class="info">`;
+  if(B) h += `<div class="car"><span>${esc(bf)} bat:</span><span><b>${esc(B.Runs)}</b> runs</span><span>avg <b>${esc(B.Average)}</b></span><span>SR <b>${esc(B.SR)}</b></span><span>HS <b>${esc(B.Highest)}</b></span><span>${esc(B.Matches)} m</span></div>`;
+  if(W && W.Wickets && W.Wickets !== '0') h += `<div class="car"><span>${esc(wf)} bowl:</span><span><b>${esc(W.Wickets)}</b> wkts</span><span>econ <b>${esc(W.Eco)}</b></span><span>avg <b>${esc(W.Avg)}</b></span><span>best <b>${esc(W.BBI)}</b></span></div>`;
+  h += p.recentBatting.length ? `<h4>Last 5 batting</h4><div class="form">${chips(p.recentBatting)}</div>` : '<h4>No recent batting</h4>';
+  if(p.recentBowling.length) h += `<h4>Last 5 bowling (wkts-runs)</h4><div class="form">${chips(p.recentBowling)}</div>`;
+  h += `<div class="small" style="margin-top:6px">pts = what that game would score in our rules (runs, ducks, wickets, >45 conceded; not catches/maidens)</div></div>`;
+  return h;
+}
+
+function bindGame(){
+  $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { const n = el.dataset.open; view.open[n] = !(view.open[n] ?? true); renderMatch(lastData); });
+  $app.querySelectorAll('[data-new]').forEach(el => el.onclick = () => openPicker(null));
+  $app.querySelectorAll('[data-edit]').forEach(el => el.onclick = () => openPicker(el.dataset.edit));
+  $app.querySelectorAll('[data-del]').forEach(el => el.onclick = async () => {
+    if(!confirm(`Delete ${el.dataset.del}'s team?`)) return;
+    const r = await fetch(`/api/game/${lastData.id}/participant/${encodeURIComponent(el.dataset.del)}`, {method:'DELETE'});
+    const body = await r.json().catch(() => ({}));
+    if(!r.ok) return alert(body.detail || 'Delete failed');
+    lastGame = body; renderMatch(lastData);
+  });
+  $app.querySelector('[data-lock]')?.addEventListener('click', async () => {
+    const locked = !lastGame.locked;
+    if(!locked && !confirm('Unlock teams so they can be changed again?')) return;
+    lastGame = await fetch(`/api/game/${lastData.id}/lock`, {method:'PUT', headers:{'content-type':'application/json'}, body: JSON.stringify({locked})}).then(r => r.json());
+    renderMatch(lastData);
+  });
+  // draft setup
+  $app.querySelectorAll('[data-sname]').forEach(el => el.oninput = () => { view.setup.names[+el.dataset.sname] = el.value; });
+  $app.querySelector('[data-sadd]')?.addEventListener('click', () => { view.setup.names.push(''); rerenderKeepScroll(); });
+  $app.querySelector('[data-sshuffle]')?.addEventListener('change', e => { view.setup.shuffle = e.target.checked; });
+  $app.querySelector('[data-sstart]')?.addEventListener('click', () => draftPost('start', {order: view.setup.names, shuffle: view.setup.shuffle}));
+  // draft actions
+  $app.querySelectorAll('[data-dpick]').forEach(el => el.onclick = e => {
+    if(e.target.closest('[data-dinfo]')) return;
+    const W = view.swap, pname = el.dataset.pname, pid = +el.dataset.dpick;
+    if(W){
+      if(confirm(`${W.name}: swap ${W.player} for ${pname}?`)){ view.swap = null; draftPost('swap', {name: W.name, old_id: W.id, new_id: pid, player: pname}); }
+      return;
+    }
+    const turn = lastGame.turn;
+    if(confirm(`${turn} picks ${pname}?`)) draftPost('pick', {name: turn, player_id: pid, player: pname});
+  });
+  const chip = el => { const [name, pid] = el.dataset[el.dataset.dswap ? 'dswap' : 'drm'].split('|'); return lastGame.draft.picks.find(p => p.name === name && p.id === +pid); };
+  $app.querySelectorAll('[data-dswap]').forEach(el => el.onclick = () => { const p = chip(el); view.swap = view.swap && view.swap.id === p.id ? null : {name: p.name, id: p.id, player: p.player}; rerenderKeepScroll(); });
+  $app.querySelectorAll('[data-drm]').forEach(el => el.onclick = () => { const p = chip(el); if(confirm(`Remove ${p.player} from ${p.name}'s team? ${p.name} then picks a new player.`)) { view.swap = null; draftPost('remove', {name: p.name, player_id: p.id}); } });
+  $app.querySelector('[data-swapcancel]')?.addEventListener('click', e => { e.preventDefault(); view.swap = null; rerenderKeepScroll(); });
+  $app.querySelector('[data-dedit]')?.addEventListener('click', () => { view.dedit = true; rerenderKeepScroll(); });
+  $app.querySelector('[data-dedit-done]')?.addEventListener('click', () => { view.dedit = false; view.swap = null; rerenderKeepScroll(); });
+  $app.querySelectorAll('[data-dinfo]').forEach(el => el.onclick = async () => {
+    const id = +el.dataset.dinfo;
+    view.dinfo = view.dinfo === id ? null : id; rerenderKeepScroll();
+    if(view.dinfo && !playerCache[id]){
+      try { playerCache[id] = await api('/api/player/' + id); } catch(err){ playerCache[id] = {error: err.message}; }
+      if(view.dinfo === id) rerenderKeepScroll();
+    }
+  });
+  $app.querySelectorAll('[data-dcap]').forEach(el => el.onclick = () => { const [name, pid] = el.dataset.dcap.split('|'); draftPost('captain', {name, player_id: +pid}); });
+  $app.querySelector('[data-dundo]')?.addEventListener('click', () => { const last = lastGame.draft.picks.at(-1); if(confirm(`Undo ${last.name}'s pick of ${last.player}?`)) draftPost('undo'); });
+  $app.querySelectorAll('[data-dcancel]').forEach(el => el.onclick = () => { if(confirm('Delete the draft and all picks?')) { view.setup = null; draftPost('cancel'); } });
+  $app.querySelectorAll('a[data-new]').forEach(el => el.addEventListener('click', e => e.preventDefault()));
+
+  const P = view.picker; if(!P) return;
+  const nm = document.getElementById('pname');
+  if(nm) nm.oninput = () => { P.name = nm.value; document.getElementById('need').innerHTML = needHtml(); };
+  $app.querySelectorAll('[data-pick]').forEach(el => el.onclick = e => {
+    if(e.target.closest('[data-cap],[data-info]')) return;
+    const id = +el.dataset.pick, i = P.picks.indexOf(id);
+    if(i >= 0){ P.picks.splice(i, 1); if(P.captain === id) P.captain = null; }
+    else if(P.picks.length < lastGame.rules.picks) P.picks.push(id);
+    const y = scrollY; renderMatch(lastData); scrollTo(0, y);
+  });
+  $app.querySelectorAll('[data-info]').forEach(el => el.onclick = async () => {
+    const id = +el.dataset.info, y = scrollY;
+    P.info = P.info === id ? null : id;
+    renderMatch(lastData); scrollTo(0, y);
+    if(P.info && !playerCache[id]){
+      try { playerCache[id] = await api('/api/player/' + id); } catch(err){ playerCache[id] = {error: err.message}; }
+      if(view.picker && view.picker.info === id){ const y2 = scrollY; renderMatch(lastData); scrollTo(0, y2); }
+    }
+  });
+  $app.querySelectorAll('[data-cap]').forEach(el => el.onclick = () => { P.captain = +el.dataset.cap; const y = scrollY; renderMatch(lastData); scrollTo(0, y); });
+  $app.querySelector('[data-cancel]')?.addEventListener('click', () => { view.picker = null; renderMatch(lastData); });
+  const save = async next => {
+    const miss = missing();
+    if(miss.length){ P.err = 'Still need to: ' + miss.join(', '); const y = scrollY; renderMatch(lastData); scrollTo(0, y); return; }
+    const names = {};
+    (squadCache[lastData.id] || []).forEach(t => t.players.forEach(pl => { if(P.picks.includes(pl.id)) names[pl.id] = pl.name; }));
+    if(P.orig && P.orig.toLowerCase() !== P.name.trim().toLowerCase())
+      await fetch(`/api/game/${lastData.id}/participant/${encodeURIComponent(P.orig)}`, {method:'DELETE'});
+    const r = await fetch(`/api/game/${lastData.id}/participant`, {method:'PUT', headers:{'content-type':'application/json'},
+      body: JSON.stringify({name: P.name.trim(), picks: P.picks, captain: P.captain, names})});
+    const body = await r.json().catch(() => ({}));
+    if(!r.ok){ P.err = body.detail || 'Save failed'; renderMatch(lastData); return; }
+    lastGame = body;
+    if(next){ view.picker = {name:'', orig:'', picks:[], captain:null, err:'', info:null, saved: P.name.trim()}; }
+    else view.picker = null;
+    renderMatch(lastData); scrollTo(0, 0);
+    if(next) document.getElementById('pname')?.focus();
+  };
+  $app.querySelector('[data-save]')?.addEventListener('click', () => save(false));
+  $app.querySelector('[data-save-next]')?.addEventListener('click', () => save(true));
+}
+
+/* ---------------------------------------------------------------- router */
+function route(){
+  clearInterval(timer);
+  const h = location.hash;
+  document.getElementById('back').href = '#/';
+  const section = h.startsWith('#/schedule') ? 'schedule' : (h.startsWith('#/players') || h.startsWith('#/p/')) ? 'players' : h.startsWith('#/compare') ? 'compare' : 'live';
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === section));
+  const m = h.match(/^#\/m\/(\d+)(?:\/(\w+))?/);
+  if(m && m[2]) { view.tab = m[2]; localSet('tab', m[2]); }
+  let x;
+  if(m){ view.inn = null; view.picker = null; view.dinfo = null; showMatch(m[1]);
+    let tick = 0;
+    timer = setInterval(() => {
+      if(document.hidden) return;
+      tick++;
+      const drafting = view.tab === 'game' && lastGame && lastGame.draft && lastGame.draft.status !== 'done';
+      if(tick % 5 === 0 && !drafting) showMatch(m[1], true);
+      else if(view.tab === 'game' && lastData && !view.picker) refreshGame();
+    }, 3000); }
+  else if((x = h.match(/^#\/schedule(?:\/(\w+))?/))) showSchedule(x[1]);
+  else if((x = h.match(/^#\/p\/(\d+)/))) showPlayer(+x[1]);
+  else if(h.startsWith('#/players')) showPlayers();
+  else if((x = h.match(/^#\/compare(?:\/(\d+))?(?:\/(\d+))?/))) showCompare(+(x[1]||0), +(x[2]||0));
+  else { showList(); timer = setInterval(() => { if(!document.hidden) showList() }, 30000); }
+}
+function applyThemeIcon(){ document.getElementById('theme').textContent = document.documentElement.dataset.theme === 'light' ? '🌙' : '☀️'; }
+document.getElementById('theme').onclick = () => {
+  const light = document.documentElement.dataset.theme !== 'light';
+  if(light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  localSet('theme', light ? 'light' : 'dark');
+  document.querySelector('meta[name=theme-color]').content = light ? '#f4f6f5' : '#000000';
+  applyThemeIcon();
+};
+applyThemeIcon();
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !view.picker && (location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/m/'))) route(); });
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

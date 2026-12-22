@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+.pytest_cache/
+build/
+dist/
+*.egg-info
+
+# Local app data (game saves, caches) - never published
+cricket/data/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
