@@ -1,4 +1,4 @@
-# playground
+# personal_playground
 
 My personal projects and learning, one folder each.
 
